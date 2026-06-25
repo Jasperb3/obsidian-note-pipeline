@@ -1,0 +1,4 @@
+requests>=2.31.0
+PyYAML>=6.0
+python-frontmatter>=1.0.0
+trafilatura>=1.6.0

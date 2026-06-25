@@ -1,0 +1,16 @@
+[Unit]
+Description=Obsidian Inbox Watcher
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash -c 'source %h/.local/share/obsidian-pipeline/.venv/bin/activate && python3 -m obsidian_pipeline.watcher'
+Restart=on-failure
+RestartSec=10s
+Environment="PYTHONUNBUFFERED=1"
+Environment="PYTHONPATH=%h/.local/share/obsidian-pipeline"
+StandardOutput=append:%h/.local/share/obsidian-pipeline/watcher.stdout.log
+StandardError=append:%h/.local/share/obsidian-pipeline/watcher.stderr.log
+
+[Install]
+WantedBy=default.target

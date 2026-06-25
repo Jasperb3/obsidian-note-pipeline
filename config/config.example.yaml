@@ -1,0 +1,52 @@
+# obsidian-pipeline configuration — copy to ~/.config/obsidian-pipeline/config.yaml
+# and edit. Nothing in this file is committed except this example template.
+
+# Absolute path to your Obsidian vault root.
+vault_path: "/path/to/your/obsidian/vault"
+
+# Inbox folder the watcher polls, relative to vault_path.
+inbox_subdir: "00-INBOX"
+inbox_processed_subdir: "00-INBOX/_processed"
+log_subdir: "_SYSTEM"
+
+# Default LLM backend: "lmstudio" (default), "ollama", or "openai".
+default_backend: "lmstudio"
+
+# Optional: your name, injected into prompts (e.g. "the thinking partner of <name>").
+# Leave empty to use the neutral phrase "the vault owner".
+owner_name: ""
+
+# Create placeholder stub notes for unmatched "related" links. Off by default to
+# avoid cluttering the vault with notes for suggestions that don't yet exist.
+create_stubs: false
+
+# Archive a copy of raw local sources (reserved; currently unused).
+archive_sources: false
+
+lmstudio:
+  # LM Studio's OpenAI-compatible server. Use your host's address; on WSL this is
+  # often the Windows host IP rather than localhost.
+  endpoint: "http://localhost:1234/v1/chat/completions"
+  host: "localhost:1234"
+  model: "google/gemma-4-12b-qat"
+  timeout_seconds: 180
+
+ollama:
+  endpoint: "http://localhost:11434/api/chat"
+  model: "llama3"
+  timeout_seconds: 180
+
+openai:
+  endpoint: "https://api.openai.com/v1/chat/completions"
+  model: "gpt-4.1-mini"
+  api_key_env: "OPENAI_API_KEY"   # API key is read from this environment variable
+  timeout_seconds: 60
+  daily_spend_limit_usd: 5.0
+  pricing:
+    input_per_1m_tokens: 0.150
+    output_per_1m_tokens: 0.600
+
+watcher:
+  poll_interval_seconds: 30
+  min_file_age_seconds: 10
+  min_file_size_bytes: 5

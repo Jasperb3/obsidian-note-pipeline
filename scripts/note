@@ -1,0 +1,9 @@
+#!/bin/zsh
+
+VENV_PYTHON="$HOME/.local/share/obsidian-pipeline/.venv/bin/python3"
+if [[ ! -x "$VENV_PYTHON" ]]; then
+  echo "❌ Virtual environment not found. Run install.sh first." >&2
+  exit 1
+fi
+
+exec "$VENV_PYTHON" -m obsidian_pipeline.cli "$@"

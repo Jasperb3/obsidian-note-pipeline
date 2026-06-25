@@ -1,0 +1,25 @@
+Welcome to this video on momentum trading strategies. Today we're going to cover
+the key concepts behind momentum trading and how to apply them in real markets.
+
+Momentum trading is based on the idea that assets which have been rising tend to
+continue rising, while assets which have been falling tend to continue falling.
+This is sometimes called trend-following.
+
+Key concepts we'll cover:
+1. Relative Strength Index (RSI) for momentum measurement
+2. Moving average crossovers as entry signals
+3. Volume confirmation of momentum moves
+4. Risk management: stop-loss placement and position sizing
+
+The RSI indicator measures the speed and change of price movements. Values above
+70 indicate overbought conditions; values below 30 indicate oversold conditions.
+
+For entry signals, we look for the 20-period EMA crossing above the 50-period EMA
+on increasing volume. This confluence of signals increases the probability of a
+sustained move.
+
+Risk management is critical. Never risk more than 1-2% of your account on a single
+trade. Set your stop-loss below the most recent swing low.
+
+In backtests over 10 years of S&P 500 data, this strategy returned 12% annually
+with a Sharpe ratio of 0.8. However, past performance does not guarantee future results.
