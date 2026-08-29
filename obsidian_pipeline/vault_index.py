@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 _SKIP_PREFIXES = {"_SYSTEM", "_processed", "_failed", "00-INBOX"}
 
 VaultIndex = Dict[str, Tuple[str, Path]]  # normalised_title → (exact_title, path)
+MultiVaultIndex = Dict[str, List[Tuple[str, Path]]]  # normalised_title → [(exact_title, path), ...]
 
 
 def _normalise(s: str) -> str:
@@ -42,6 +43,27 @@ def build_index(vault_path: Path) -> VaultIndex:
             if norm in index:
                 logger.warning("Duplicate normalised title %r — %s shadows %s", norm, md_file, index[norm][1])
             index[norm] = (exact_title, md_file)
+    return index
+
+
+def build_multi_index(vault_path: Path) -> MultiVaultIndex:
+    """
+    Like build_index(), but keeps every note matching a normalised title
+    instead of the last one seen. Used for ambiguous-link detection.
+    """
+    index: MultiVaultIndex = {}
+    for md_file in vault_path.rglob("*.md"):
+        try:
+            rel = md_file.relative_to(vault_path)
+        except ValueError:
+            continue
+        top = rel.parts[0] if rel.parts else ""
+        if top in _SKIP_PREFIXES:
+            continue
+        exact_title = _extract_title(md_file)
+        norm = _normalise(exact_title)
+        if norm:
+            index.setdefault(norm, []).append((exact_title, md_file))
     return index
 
 

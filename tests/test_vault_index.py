@@ -8,6 +8,7 @@ import pytest
 from obsidian_pipeline.vault_index import (
     _normalise,
     build_index,
+    build_multi_index,
     create_stub,
     resolve_related,
 )
@@ -34,6 +35,24 @@ def test_normalise_strips_punctuation():
 
 
 # --- build_index ---
+
+def test_build_multi_index_keeps_all_matches_for_duplicate_basenames():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write_note(root, "01-TRADING/Overview.md", "Overview")
+        _write_note(root, "02-FINANCE/Overview.md", "Overview")
+        index = build_multi_index(root)
+        assert len(index[_normalise("Overview")]) == 2
+
+
+def test_build_multi_index_skips_system_folders():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write_note(root, "_SYSTEM/pipeline.log.md", "Pipeline Log")
+        _write_note(root, "_processed/old.md", "Old Note")
+        index = build_multi_index(root)
+        assert len(index) == 0
+
 
 def test_build_index_finds_notes():
     with tempfile.TemporaryDirectory() as tmp:

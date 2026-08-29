@@ -32,6 +32,7 @@ def main():
     parser.add_argument("--status-watcher", action="store_true")
     parser.add_argument("--logs-watcher", action="store_true")
     parser.add_argument("--check-taxonomy", action="store_true", help="Check taxonomy vs vault style guide for drift")
+    parser.add_argument("--lint", action="store_true", help="Scan vault for broken/ambiguous links and orphaned notes")
 
     args = parser.parse_args()
 
@@ -59,6 +60,10 @@ def main():
 
     if args.check_taxonomy:
         _check_taxonomy()
+        return
+
+    if args.lint:
+        _run_lint()
         return
 
     # Determine backend
@@ -209,6 +214,34 @@ def _check_taxonomy():
             print(f"   {f}")
     else:
         print("✅ No taxonomy drift detected.")
+
+
+def _run_lint():
+    from .lint import lint_vault
+    config = get_config()
+    report = lint_vault(config.vault_path)
+
+    if report.dead_links:
+        print(f"❌ {len(report.dead_links)} broken link(s):")
+        for link in report.dead_links:
+            embed = " (embed)" if link.is_embed else ""
+            print(f"   {link.source_path}:{link.line_no} — [[{link.target}]]{embed}")
+    else:
+        print("✅ No broken links.")
+
+    if report.ambiguous_links:
+        print(f"⚠️  {len(report.ambiguous_links)} ambiguous link(s):")
+        for link in report.ambiguous_links:
+            print(f"   {link.source_path}:{link.line_no} — [[{link.target}]] matches multiple notes")
+    else:
+        print("✅ No ambiguous links.")
+
+    if report.orphans:
+        print(f"⚠️  {len(report.orphans)} orphaned note(s) (no incoming links):")
+        for path in report.orphans:
+            print(f"   {path}")
+    else:
+        print("✅ No orphaned notes.")
 
 
 if __name__ == "__main__":

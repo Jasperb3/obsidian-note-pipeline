@@ -95,7 +95,7 @@ openai:
 
 > The repo ships sensible, non-personal defaults (`localhost`, placeholder paths). `config/config.yaml` is gitignored so a local copy in the repo dir is never published either.
 
-**Taxonomy.** Folders, tags, and MOC mappings live in `config/taxonomy.yaml`, with a human-readable mirror in `config/vault_style.md` (injected into the classifier prompt). After editing either, run `note --check-taxonomy` to confirm they're in sync.
+**Taxonomy.** Folders, tags, and MOC mappings live in `config/taxonomy.yaml`, with a human-readable mirror in `config/vault_style.md` (injected into the classifier prompt). After editing either, run `note --check-taxonomy` to confirm they're in sync. Run `note --lint` any time to check the vault itself for broken `[[wikilinks]]`, ambiguous links, and orphaned notes (read-only — it never modifies files).
 
 ---
 
@@ -117,6 +117,7 @@ Options:
   --source TYPE      Force: youtube | url | text | file
   --check-spend      Show today's OpenAI spend
   --check-taxonomy   Check taxonomy.yaml vs vault_style.md for drift
+  --lint             Scan vault for broken links, ambiguous links, and orphaned notes
   -v, --verbose      Print the classifier system prompt
 
 Watcher control:
