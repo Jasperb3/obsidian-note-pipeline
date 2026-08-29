@@ -4,8 +4,16 @@ import json
 from unittest.mock import patch, MagicMock
 
 import pytest
+import requests
 
-from obsidian_pipeline.llm import call_llm, _call_lmstudio, _strip_code_fences, _parse_llm_json
+from obsidian_pipeline.llm import (
+    call_llm,
+    check_backend_health,
+    resolve_backend,
+    _call_lmstudio,
+    _strip_code_fences,
+    _parse_llm_json,
+)
 
 
 @pytest.fixture
@@ -15,6 +23,16 @@ def lmstudio_config():
     config.lmstudio.host = "localhost:1234"
     config.lmstudio.model = "qwen2.5-7b-instruct"
     config.lmstudio.timeout_seconds = 180
+    return config
+
+
+@pytest.fixture
+def dual_backend_config():
+    config = MagicMock()
+    config.lmstudio.endpoint = "http://localhost:1234/v1/chat/completions"
+    config.lmstudio.model = "qwen2.5-7b-instruct"
+    config.ollama.endpoint = "http://localhost:11434/api/chat"
+    config.ollama.model = "llama3"
     return config
 
 
@@ -146,3 +164,86 @@ class TestCallLlmDispatch:
             result = call_llm("system", "user", backend="ollama")
 
         assert result["content"] == {"title": "Test"}
+
+
+class TestCheckBackendHealth:
+    def test_lmstudio_healthy_when_model_loaded(self, dual_backend_config):
+        resp = MagicMock()
+        resp.raise_for_status = MagicMock()
+        resp.json.return_value = {"data": [{"id": "qwen2.5-7b-instruct"}]}
+        with patch("obsidian_pipeline.llm.requests.get", return_value=resp):
+            assert check_backend_health("lmstudio", dual_backend_config) is True
+
+    def test_lmstudio_unhealthy_when_model_list_empty(self, dual_backend_config):
+        resp = MagicMock()
+        resp.raise_for_status = MagicMock()
+        resp.json.return_value = {"data": []}
+        with patch("obsidian_pipeline.llm.requests.get", return_value=resp):
+            assert check_backend_health("lmstudio", dual_backend_config) is False
+
+    def test_ollama_healthy_when_model_present(self, dual_backend_config):
+        resp = MagicMock()
+        resp.raise_for_status = MagicMock()
+        resp.json.return_value = {"models": [{"name": "llama3"}]}
+        with patch("obsidian_pipeline.llm.requests.get", return_value=resp):
+            assert check_backend_health("ollama", dual_backend_config) is True
+
+    def test_unhealthy_on_request_exception(self, dual_backend_config):
+        with patch("obsidian_pipeline.llm.requests.get", side_effect=requests.RequestException("down")):
+            assert check_backend_health("lmstudio", dual_backend_config) is False
+
+    def test_unhealthy_on_non_200(self, dual_backend_config):
+        resp = MagicMock()
+        resp.raise_for_status.side_effect = requests.HTTPError("400")
+        with patch("obsidian_pipeline.llm.requests.get", return_value=resp):
+            assert check_backend_health("lmstudio", dual_backend_config) is False
+
+
+class TestResolveBackend:
+    def test_force_skips_health_check_entirely(self, dual_backend_config):
+        with patch("obsidian_pipeline.llm.requests.get") as mock_get:
+            backend, warning = resolve_backend("lmstudio", dual_backend_config, force=True)
+        mock_get.assert_not_called()
+        assert backend == "lmstudio"
+        assert warning is None
+
+    def test_preferred_healthy_returns_unchanged(self, dual_backend_config):
+        resp = MagicMock()
+        resp.raise_for_status = MagicMock()
+        resp.json.return_value = {"data": [{"id": "qwen2.5-7b-instruct"}]}
+        with patch("obsidian_pipeline.llm.requests.get", return_value=resp):
+            backend, warning = resolve_backend("lmstudio", dual_backend_config, force=False)
+        assert backend == "lmstudio"
+        assert warning is None
+
+    def test_falls_back_to_ollama_when_lmstudio_down(self, dual_backend_config):
+        lmstudio_resp = MagicMock()
+        lmstudio_resp.raise_for_status = MagicMock()
+        lmstudio_resp.json.return_value = {"data": []}
+        ollama_resp = MagicMock()
+        ollama_resp.raise_for_status = MagicMock()
+        ollama_resp.json.return_value = {"models": [{"name": "llama3"}]}
+
+        with patch("obsidian_pipeline.llm.requests.get", side_effect=[lmstudio_resp, ollama_resp]):
+            backend, warning = resolve_backend("lmstudio", dual_backend_config, force=False)
+
+        assert backend == "ollama"
+        assert "falling back to ollama" in warning
+
+    def test_both_down_returns_preferred_with_warning(self, dual_backend_config):
+        dead_resp = MagicMock()
+        dead_resp.raise_for_status = MagicMock()
+        dead_resp.json.return_value = {"data": [], "models": []}
+
+        with patch("obsidian_pipeline.llm.requests.get", return_value=dead_resp):
+            backend, warning = resolve_backend("lmstudio", dual_backend_config, force=False)
+
+        assert backend == "lmstudio"
+        assert "Both lmstudio and ollama" in warning
+
+    def test_openai_never_health_checked(self, dual_backend_config):
+        with patch("obsidian_pipeline.llm.requests.get") as mock_get:
+            backend, warning = resolve_backend("openai", dual_backend_config, force=False)
+        mock_get.assert_not_called()
+        assert backend == "openai"
+        assert warning is None

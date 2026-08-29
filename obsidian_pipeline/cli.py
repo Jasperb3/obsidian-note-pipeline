@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import get_config
 from .enhance import enhance
-from . import state
+from . import llm, state
 
 
 def main():
@@ -75,6 +75,13 @@ def main():
         backend = "ollama"
     elif args.lmstudio:
         backend = "lmstudio"
+
+    forced = args.gpt or args.ollama or args.lmstudio
+    backend, fallback_warning = llm.resolve_backend(
+        backend, config, force=forced, model_override=args.model,
+    )
+    if fallback_warning:
+        print(f"⚠️  {fallback_warning}", file=sys.stderr)
 
     # Get raw input
     raw = args.input
